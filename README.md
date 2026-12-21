@@ -125,7 +125,7 @@ Acesse `http://localhost:5173`
 Variáveis na Vercel (sem `VITE_`):
 
 - `FIREBASE_SERVICE_ACCOUNT`: JSON da conta de serviço (Firebase Console → Configurações do projeto → Contas de serviço). Nunca commitar.
-- `WIDGET_USER_EMAIL`: e-mail da conta mostrada no widget.
+- `WIDGET_USER_ID`: UID da conta mostrada no widget (Firebase Console → Authentication → Users).
 - `WIDGET_TIME_ZONE`: opcional, padrão `Europe/Dublin`.
 
 Sem as duas primeiras, a rota responde `{"ready": false}`.

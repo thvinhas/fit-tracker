@@ -6,31 +6,29 @@
 //
 // Variáveis de ambiente (Vercel, sem VITE_ na frente):
 //   FIREBASE_SERVICE_ACCOUNT  JSON inteiro da conta de serviço do Firebase
-//   WIDGET_USER_EMAIL         e-mail da conta cujo resumo será mostrado
+//   WIDGET_USER_ID            UID (Firebase Auth) da conta cujo resumo será mostrado
 //   WIDGET_TIME_ZONE          opcional, padrão Europe/Dublin
+//
+// Não importe "firebase-admin/auth" aqui: ele puxa jwks-rsa -> jose (só ESM) e
+// a função cai na Vercel com ERR_REQUIRE_ESM. Por isso usamos o UID direto.
 import { cert, getApps, initializeApp } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
 import { initializeFirestore } from "firebase-admin/firestore";
 import { buildSummary } from "./_widgetSummary.js";
 
 const MAX_SESSIONS = 400;
 
-let services = null;
-let cachedUid = null;
+let db = null;
 
-const getServices = () => {
-  if (services) return services;
+const getDb = () => {
+  if (db) return db;
   const app =
     getApps()[0] ||
     initializeApp({
       credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)),
     });
-  services = {
-    auth: getAuth(app),
-    // REST em vez de gRPC: cold start bem menor em serverless.
-    db: initializeFirestore(app, { preferRest: true }),
-  };
-  return services;
+  // REST em vez de gRPC: cold start bem menor em serverless.
+  db = initializeFirestore(app, { preferRest: true });
+  return db;
 };
 
 export default async function handler(req, res) {
@@ -40,17 +38,16 @@ export default async function handler(req, res) {
   }
 
   // 200 de propósito: o iPhone recusa instalar o widget se a rota responder 4xx.
-  if (!process.env.FIREBASE_SERVICE_ACCOUNT || !process.env.WIDGET_USER_EMAIL) {
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT || !process.env.WIDGET_USER_ID) {
     res.setHeader("Cache-Control", "no-store");
     res.status(200).json({ ready: false });
     return;
   }
 
   try {
-    const { auth, db } = getServices();
-    cachedUid ??= (await auth.getUserByEmail(process.env.WIDGET_USER_EMAIL)).uid;
-
-    const owned = (name) => db.collection(name).where("userId", "==", cachedUid);
+    const uid = process.env.WIDGET_USER_ID.trim();
+    const owned = (name) =>
+      getDb().collection(name).where("userId", "==", uid);
     const [workouts, programs, sessions] = await Promise.all([
       owned("workouts").orderBy("order").get(),
       owned("programs").get(),
