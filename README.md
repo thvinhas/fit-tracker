@@ -118,6 +118,18 @@ Acesse `http://localhost:5173`
 3. Configure as variáveis de ambiente na Vercel
 4. Deploy
 
+## Widget do iPhone
+
+`GET /api/widget` devolve um resumo somente leitura (treinos do plano ativo, contagem por semana e sequência). A rota é **pública**: não inclua nela nome, e-mail, cargas ou exercícios.
+
+Variáveis na Vercel (sem `VITE_`):
+
+- `FIREBASE_SERVICE_ACCOUNT`: JSON da conta de serviço (Firebase Console → Configurações do projeto → Contas de serviço). Nunca commitar.
+- `WIDGET_USER_ID`: UID da conta mostrada no widget (Firebase Console → Authentication → Users).
+- `WIDGET_TIME_ZONE`: opcional, padrão `Europe/Dublin`.
+
+Sem as duas primeiras, a rota responde `{"ready": false}`.
+
 ## Estrutura do projeto
 
 ```
